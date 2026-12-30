@@ -47,5 +47,7 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: deploy
+          secrets: |
+            JWT_SECRET
         env:
           JWT_SECRET: ${{ secrets.GORILLADATA_JWT_SECRET }}
