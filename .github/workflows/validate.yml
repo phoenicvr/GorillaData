@@ -1,33 +1,51 @@
-name: Validate
+name: Validate and deploy
 on:
   push:
     branches: [main]
   pull_request:
 jobs:
-  syntax-and-integration:
+  validate:
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_USER: gorilladata
-          POSTGRES_PASSWORD: gorilladata_test
-          POSTGRES_DB: gorilladata_test
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U gorilladata -d gorilladata_test"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-    env:
-      TEST_DATABASE_URL: postgres://gorilladata:gorilladata_test@localhost:5432/gorilladata_test
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+          cache: npm
       - run: npm install
       - run: npm run check
+      - name: Test D1 migration and worker
+        run: npx wrangler d1 migrations apply gorilladata --local
       - run: npm test
-      - run: npm audit --omit=dev --audit-level=high
+      - run: npm audit --audit-level=high
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm install
+      - name: Configure D1 database ID
+        env:
+          D1_ID: ${{ secrets.CLOUDFLARE_D1_DATABASE_ID }}
+        run: |
+          test -n "$D1_ID" || (echo "Missing CLOUDFLARE_D1_DATABASE_ID" && exit 1)
+          sed -i "s/REPLACE_WITH_D1_DATABASE_ID/$D1_ID/" wrangler.toml
+      - name: Apply remote D1 migrations
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: d1 migrations apply gorilladata --remote
+      - name: Deploy Worker
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy
+        env:
+          JWT_SECRET: ${{ secrets.GORILLADATA_JWT_SECRET }}
