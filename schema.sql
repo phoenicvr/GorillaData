@@ -74,15 +74,7 @@ CREATE TABLE IF NOT EXISTS cloud_actions (
  action_name TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
  operation TEXT NOT NULL CHECK(operation IN ('grant_item','credit_currency','set_stat','set_player_data')),
  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), UNIQUE(game_id,action_name)
-);
-CREATE TABLE IF NOT EXISTS matchmaking_queue (
- id BIGSERIAL PRIMARY KEY, game_id UUID NOT NULL REFERENCES games(id) ON DELETE CASCADE,
- queue_name TEXT NOT NULL, player_id BIGINT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
- region TEXT NOT NULL DEFAULT 'global', attributes JSONB NOT NULL DEFAULT '{}'::jsonb,
- joined_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), UNIQUE(game_id,queue_name,player_id)
-);
-CREATE INDEX IF NOT EXISTS matchmaking_queue_order_idx ON matchmaking_queue(game_id,queue_name,joined_at);
-CREATE TABLE IF NOT EXISTS player_sessions (
+);CREATE TABLE IF NOT EXISTS player_sessions (
  id UUID PRIMARY KEY DEFAULT gen_random_uuid(), player_id BIGINT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
  token_hash TEXT NOT NULL UNIQUE, expires_at TIMESTAMPTZ NOT NULL, revoked_at TIMESTAMPTZ,
  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
