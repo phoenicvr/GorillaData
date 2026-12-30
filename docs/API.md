@@ -1,6 +1,6 @@
 # GorillaData API guide
 
-Base URL: your Render web service origin. All requests use JSON.
+Base URL: your Cloudflare Worker URL (for example, https://gorilladata.<your-subdomain>.workers.dev). All requests use JSON.
 
 ## Authentication headers
 
