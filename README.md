@@ -1,8 +1,8 @@
 # GorillaData
 
-GorillaData is a self-hosted game backend foundation inspired by PlayFab. It provides a developer console, isolated game projects, server-authoritative player accounts, catalog and inventory, bans, player data, virtual currency, statistics and leaderboards, declarative cloud actions, matchmaking queues, and audit logs.
+GorillaData is a self-hosted game backend foundation inspired by PlayFab. It provides a developer console, isolated game projects, server-authoritative player accounts, catalog and inventory, bans, player data, virtual currency, statistics and leaderboards, declarative cloud actions, and audit logs.
 
-**Important:** This is not yet a complete or certified PlayFab replacement. It does not provide hosted multiplayer networking, voice, matchmaking allocation/party orchestration, arbitrary cloud code execution, a complete developer identity lifecycle, or every PlayFab service. Review the limitations below before using it for a live title.
+**Important:** This is not yet a complete or certified PlayFab replacement. It does not provide hosted multiplayer networking, voice, arbitrary cloud code execution, a complete developer identity lifecycle, or every PlayFab service. Review the limitations below before using it for a live title.
 
 ## Core architecture
 
@@ -30,7 +30,6 @@ Never put a game server key in Unity, Unreal, Godot, a mobile app, or any downlo
 - Permanent and timed bans with reasons.
 - Player data objects, currency balances and ledger, statistics and leaderboards.
 - Declarative cloud actions: grant catalog item, credit currency, set a statistic, or set player data. These are allowlisted operations, not arbitrary uploaded JavaScript.
-- Basic matchmaking queue join/leave/list operations.
 - Audit logs for dashboard operations.
 - Rate limiting, security headers, request validation, and isolated game ownership checks.
 
@@ -119,13 +118,6 @@ All request bodies are JSON. See `/docs` for the compact route overview.
 - `POST /api/server/:titleId/players/:playerId/statistics/:name`
 - `GET /api/server/:titleId/leaderboards/:name`
 - `POST /api/server/:titleId/cloud-actions/:name/execute`
-- `POST /api/server/:titleId/matchmaking/:queue/join`
-- `POST /api/server/:titleId/matchmaking/:queue/leave`
-- `GET /api/server/:titleId/matchmaking/:queue`
-
-## Matchmaking scope
-
-The included matchmaking endpoints maintain a persistent queue and return queued players. They do not create rooms, allocate dedicated servers, coordinate parties, perform skill-based matching, or provide a realtime networking transport. Your trusted server must own those responsibilities.
 
 ## Security and production readiness
 
@@ -140,11 +132,11 @@ Before exposing a live game to real players, add and test:
 - Privacy policy, data export/deletion, retention rules, and legal review.
 - Integration tests, dependency scanning, penetration testing, and disaster recovery drills.
 
-Do not expose the server-key routes directly to untrusted clients. Do not trust client-supplied currency, inventory, statistics, ban state, or matchmaking attributes without server-side validation.
+Do not expose the server-key routes directly to untrusted clients. Do not trust client-supplied currency, inventory, statistics, ban state without server-side validation.
 
 ## Known limitations
 
-GorillaData is a substantial backend starter, not feature-for-feature PlayFab parity. The current developer frontend focuses on account/game, player, catalog, inventory, and ban management; several extended services are currently API-first. Developer email verification, password reset, MFA, refresh-token revocation, full session administration, matchmaking room allocation, multiplayer/voice services, economy transaction bundles, full cloud script runtime, and advanced analytics are not implemented. The current player registration flow should be upgraded to a database transaction before production. The feature set needs security review and automated integration testing before production use.
+GorillaData is a substantial backend starter, not feature-for-feature PlayFab parity. The current developer frontend focuses on account/game, player, catalog, inventory, and ban management; several extended services are currently API-first. Developer email verification, password reset, MFA, refresh-token revocation, full session administration, multiplayer/voice services, economy transaction bundles, full cloud script runtime, and advanced analytics are not implemented. The current player registration flow should be upgraded to a database transaction before production. The feature set needs security review and automated integration testing before production use.
 
 ## License
 
