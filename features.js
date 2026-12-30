@@ -122,4 +122,32 @@ module.exports = function mountFeatures(app, { q, auth, serverAuth, owned, log, 
     await log(req.game.id,req.dev.sub,null,"server_key.rotate");
     res.json({serverKey:key,warning:"The previous key is now invalid. Store this key securely; it will not be shown again."});
   });
+
+  // Developer inspection and economy controls.
+  dev("get","/players/:playerId/data",async(req,res)=>{
+    const p=await q("SELECT id FROM players WHERE game_id=$1 AND player_id=$2",[req.game.id,req.params.playerId]);if(!p.rowCount)return res.status(404).json({error:"Player not found"});
+    const r=await q("SELECT data_key,data_value,is_private,updated_at FROM player_data WHERE player_id=$1 ORDER BY data_key",[p.rows[0].id]);res.json(r.rows);
+  });
+  dev("get","/players/:playerId/currencies",async(req,res)=>{
+    const p=await q("SELECT id FROM players WHERE game_id=$1 AND player_id=$2",[req.game.id,req.params.playerId]);if(!p.rowCount)return res.status(404).json({error:"Player not found"});
+    const r=await q("SELECT currency_code,balance,updated_at FROM currency_balances WHERE player_id=$1 ORDER BY currency_code",[p.rows[0].id]);res.json(r.rows);
+  });
+  dev("post","/players/:playerId/currencies/:code/credit",async(req,res,next)=>{
+    try{const v=z.object({amount:z.number().int().positive().max(1000000000),reason:z.string().max(200).optional()}).parse(req.body);
+      const p=await q("SELECT id FROM players WHERE game_id=$1 AND player_id=$2",[req.game.id,req.params.playerId]);if(!p.rowCount)return res.status(404).json({error:"Player not found"});
+      const code=req.params.code.toUpperCase();const r=await q("INSERT INTO currency_balances(player_id,currency_code,balance) VALUES($1,$2,$3) ON CONFLICT(player_id,currency_code) DO UPDATE SET balance=currency_balances.balance+EXCLUDED.balance,updated_at=NOW() RETURNING balance",[p.rows[0].id,code,v.amount]);
+      await q("INSERT INTO economy_ledger(game_id,player_id,currency_code,amount,reason) VALUES($1,$2,$3,$4,$5)",[req.game.id,p.rows[0].id,code,v.amount,v.reason||"developer credit"]);await log(req.game.id,req.dev.sub,req.params.playerId,"currency.credit",{code,amount:v.amount});res.json({balance:r.rows[0].balance});
+    }catch(e){next(e)}
+  });
+  dev("post","/players/:playerId/currencies/:code/debit",async(req,res,next)=>{
+    try{const v=z.object({amount:z.number().int().positive().max(1000000000),reason:z.string().max(200).optional()}).parse(req.body);
+      const p=await q("SELECT id FROM players WHERE game_id=$1 AND player_id=$2",[req.game.id,req.params.playerId]);if(!p.rowCount)return res.status(404).json({error:"Player not found"});
+      const code=req.params.code.toUpperCase();const r=await q("UPDATE currency_balances SET balance=balance-$3,updated_at=NOW() WHERE player_id=$1 AND currency_code=$2 AND balance >= $3 RETURNING balance",[p.rows[0].id,code,v.amount]);if(!r.rowCount)return res.status(409).json({error:"Insufficient balance"});
+      await q("INSERT INTO economy_ledger(game_id,player_id,currency_code,amount,reason) VALUES($1,$2,$3,$4,$5)",[req.game.id,p.rows[0].id,code,-v.amount,v.reason||"developer debit"]);await log(req.game.id,req.dev.sub,req.params.playerId,"currency.debit",{code,amount:v.amount});res.json({balance:r.rows[0].balance});
+    }catch(e){next(e)}
+  });
+  dev("get","/players/:playerId/statistics",async(req,res)=>{
+    const p=await q("SELECT id FROM players WHERE game_id=$1 AND player_id=$2",[req.game.id,req.params.playerId]);if(!p.rowCount)return res.status(404).json({error:"Player not found"});
+    const r=await q("SELECT stat_name,value,metadata,updated_at FROM player_statistics WHERE player_id=$1 ORDER BY stat_name",[p.rows[0].id]);res.json(r.rows);
+  });
 };
