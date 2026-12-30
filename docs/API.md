@@ -56,14 +56,6 @@ A trusted server invokes \`POST /api/server/:titleId/cloud-actions/:name/execute
 
 This deliberately does not evaluate arbitrary developer-provided JavaScript.
 
-## Matchmaking queue
-
-- \`POST /api/server/:titleId/matchmaking/:queue/join\` with \`{ "playerId": "...", "region": "us-west", "attributes": {} }\`
-- \`POST /api/server/:titleId/matchmaking/:queue/leave\` with \`{ "playerId": "..." }\`
-- \`GET /api/server/:titleId/matchmaking/:queue\`
-
-This is a persistent waiting queue only. Your game server must perform grouping, room creation and connection allocation.
-
 ## Error handling
 
-Errors return a JSON object with an \`error\` string and appropriate HTTP status. Validate all user-controlled inputs in your game server too. Never trust a client to decide its own currency, inventory, statistics, ban state or matchmaking attributes.
+Errors return a JSON object with an \`error\` string and appropriate HTTP status. Validate all user-controlled inputs in your game server too. Never trust a client to decide its own currency, inventory, statistics, ban state.
