@@ -13,7 +13,7 @@ module.exports = function mountFeatures(app, { q, auth, serverAuth, owned, log, 
       req.player=r.rows[0]; next();
     } catch { res.status(401).json({error:"Player authentication required"}); }
   };
-  const server=(method,path,handler)=>app[method]("/api/server/:titleId"+path,serverAuth,handler);
+  const server=(method,path,...handlers)=>app[method]("/api/server/:titleId"+path,serverAuth,...handlers);
   const dev=(method,path,handler)=>app[method]("/api/developer/games/:gameId"+path,auth,owned,handler);
 
   // A game server exchanges its server credential for a short-lived player session.
