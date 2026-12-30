@@ -12,6 +12,7 @@
     "db:migrate:remote": "wrangler d1 migrations apply gorilladata --remote"
   },
   "devDependencies": {
+    "miniflare": "^4.20261230.0",
     "wrangler": "^4.0.0"
   }
 }
