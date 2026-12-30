@@ -87,3 +87,8 @@ CREATE TABLE IF NOT EXISTS player_sessions (
  token_hash TEXT NOT NULL UNIQUE, expires_at TIMESTAMPTZ NOT NULL, revoked_at TIMESTAMPTZ,
  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- Enforce username uniqueness across a game, not merely within one player.
+ALTER TABLE player_credentials ADD COLUMN IF NOT EXISTS game_id UUID REFERENCES games(id) ON DELETE CASCADE;
+UPDATE player_credentials c SET game_id=p.game_id FROM players p WHERE p.id=c.player_id AND c.game_id IS NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS player_credentials_game_username_uq ON player_credentials(game_id,username);
