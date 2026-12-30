@@ -4,8 +4,24 @@ on:
     branches: [main]
   pull_request:
 jobs:
-  syntax:
+  syntax-and-integration:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: gorilladata
+          POSTGRES_PASSWORD: gorilladata_test
+          POSTGRES_DB: gorilladata_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U gorilladata -d gorilladata_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      TEST_DATABASE_URL: postgres://gorilladata:gorilladata_test@localhost:5432/gorilladata_test
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -13,3 +29,4 @@ jobs:
           node-version: 20
       - run: npm install
       - run: npm run check
+      - run: npm test
