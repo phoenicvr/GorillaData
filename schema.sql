@@ -41,3 +41,49 @@ CREATE TABLE IF NOT EXISTS audit_logs (
  developer_id BIGINT REFERENCES developers(id), player_id TEXT, action TEXT NOT NULL,
  details JSONB NOT NULL DEFAULT '{}'::jsonb, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+
+-- Extended PlayFab-style services.
+CREATE TABLE IF NOT EXISTS player_data (
+ id BIGSERIAL PRIMARY KEY, game_id UUID NOT NULL REFERENCES games(id) ON DELETE CASCADE,
+ player_id BIGINT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+ data_key TEXT NOT NULL, data_value JSONB NOT NULL, is_private BOOLEAN NOT NULL DEFAULT TRUE,
+ updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), UNIQUE(player_id,data_key)
+);
+CREATE TABLE IF NOT EXISTS currency_balances (
+ player_id BIGINT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+ currency_code VARCHAR(8) NOT NULL, balance BIGINT NOT NULL DEFAULT 0 CHECK(balance >= 0),
+ updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), PRIMARY KEY(player_id,currency_code)
+);
+CREATE TABLE IF NOT EXISTS economy_ledger (
+ id BIGSERIAL PRIMARY KEY, game_id UUID NOT NULL REFERENCES games(id) ON DELETE CASCADE,
+ player_id BIGINT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+ currency_code VARCHAR(8) NOT NULL, amount BIGINT NOT NULL, reason TEXT NOT NULL DEFAULT '',
+ created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS economy_ledger_player_idx ON economy_ledger(player_id,created_at DESC);
+CREATE TABLE IF NOT EXISTS player_statistics (
+ id BIGSERIAL PRIMARY KEY, game_id UUID NOT NULL REFERENCES games(id) ON DELETE CASCADE,
+ player_id BIGINT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+ stat_name TEXT NOT NULL, value DOUBLE PRECISION NOT NULL, metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+ updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), UNIQUE(player_id,stat_name)
+);
+CREATE INDEX IF NOT EXISTS player_statistics_leaderboard_idx ON player_statistics(game_id,stat_name,value DESC);
+CREATE TABLE IF NOT EXISTS cloud_actions (
+ id BIGSERIAL PRIMARY KEY, game_id UUID NOT NULL REFERENCES games(id) ON DELETE CASCADE,
+ action_name TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
+ operation TEXT NOT NULL CHECK(operation IN ('grant_item','credit_currency','set_stat','set_player_data')),
+ updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), UNIQUE(game_id,action_name)
+);
+CREATE TABLE IF NOT EXISTS matchmaking_queue (
+ id BIGSERIAL PRIMARY KEY, game_id UUID NOT NULL REFERENCES games(id) ON DELETE CASCADE,
+ queue_name TEXT NOT NULL, player_id BIGINT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+ region TEXT NOT NULL DEFAULT 'global', attributes JSONB NOT NULL DEFAULT '{}'::jsonb,
+ joined_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), UNIQUE(game_id,queue_name,player_id)
+);
+CREATE INDEX IF NOT EXISTS matchmaking_queue_order_idx ON matchmaking_queue(game_id,queue_name,joined_at);
+CREATE TABLE IF NOT EXISTS player_sessions (
+ id UUID PRIMARY KEY DEFAULT gen_random_uuid(), player_id BIGINT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+ token_hash TEXT NOT NULL UNIQUE, expires_at TIMESTAMPTZ NOT NULL, revoked_at TIMESTAMPTZ,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
