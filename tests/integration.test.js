@@ -1,9 +1,9 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { Miniflare } = require("miniflare");
 const fs = require("node:fs");
 
 test("GorillaData Cloudflare D1 integration and security", async t => {
+  const { Miniflare } = await import("miniflare");
   const mf = new Miniflare({
     modules: true,
     scriptPath: "./worker.js",
