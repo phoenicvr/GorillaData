@@ -100,20 +100,6 @@ module.exports = function mountFeatures(app, { q, auth, serverAuth, owned, log, 
     }catch(e){next(e)}
   });
 
-  // Simple matchmaking queue: trusted servers submit/remove players and poll queued entries.
-  server("post","/matchmaking/:queue/join",async(req,res,next)=>{
-    try{const v=z.object({playerId:z.string().length(12),region:z.string().max(32).optional(),attributes:z.record(z.any()).optional()}).parse(req.body);
-      const p=await q("SELECT id FROM players WHERE game_id=$1 AND player_id=$2",[req.game.id,v.playerId]);if(!p.rowCount)return res.status(404).json({error:"Player not found"});
-      await q("INSERT INTO matchmaking_queue(game_id,queue_name,player_id,region,attributes) VALUES($1,$2,$3,$4,$5) ON CONFLICT(game_id,queue_name,player_id) DO UPDATE SET joined_at=NOW(),region=EXCLUDED.region,attributes=EXCLUDED.attributes",[req.game.id,req.params.queue,p.rows[0].id,v.region||"global",v.attributes||{}]);res.status(202).json({queued:true});
-    }catch(e){next(e)}
-  });
-  server("post","/matchmaking/:queue/leave",async(req,res)=>{
-    const p=await q("SELECT id FROM players WHERE game_id=$1 AND player_id=$2",[req.game.id,req.body.playerId]);if(!p.rowCount)return res.status(404).json({error:"Player not found"});
-    await q("DELETE FROM matchmaking_queue WHERE game_id=$1 AND queue_name=$2 AND player_id=$3",[req.game.id,req.params.queue,p.rows[0].id]);res.json({queued:false});
-  });
-  server("get","/matchmaking/:queue",async(req,res)=>{
-    const r=await q("SELECT p.player_id,p.display_name,m.region,m.attributes,m.joined_at FROM matchmaking_queue m JOIN players p ON p.id=m.player_id WHERE m.game_id=$1 AND m.queue_name=$2 ORDER BY m.joined_at LIMIT 100",[req.game.id,req.params.queue]);res.json(r.rows);
-  });
 
   // Game-level server key rotation returns the replacement once; old key is invalid immediately.
   dev("post","/server-key/rotate",async(req,res)=>{
