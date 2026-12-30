@@ -49,13 +49,6 @@ module.exports = function mountFeatures(app, { q, auth, serverAuth, owned, log, 
     if(!p.rowCount)return res.status(404).json({error:"Player not found"});
     const r=await q("SELECT currency_code,balance FROM currency_balances WHERE player_id=$1",[p.rows[0].id]);res.json(r.rows);
   });
-  server("post","/players/:playerId/currencies/:code/add",async(req,res,next)=>{
-    try{const v=z.object({amount:z.number().int().positive().max(1000000000),reason:z.string().max(200).optional()}).parse(req.body);
-      const p=await q("SELECT id FROM players WHERE game_id=$1 AND player_id=$2",[req.game.id,req.params.playerId]);if(!p.rowCount)return res.status(404).json({error:"Player not found"});
-      const c=req.params.code.toUpperCase();const client=await require("pg").Pool.prototype.connect.call({}); // replaced below
-      res.status(501).json({error:"Use the transaction endpoint"});
-    }catch(e){next(e)}
-  });
   server("post","/players/:playerId/currencies/:code/credit",async(req,res,next)=>{
     try{const v=z.object({amount:z.number().int().positive().max(1000000000),reason:z.string().max(200).optional()}).parse(req.body);
       const p=await q("SELECT id FROM players WHERE game_id=$1 AND player_id=$2",[req.game.id,req.params.playerId]);if(!p.rowCount)return res.status(404).json({error:"Player not found"});
